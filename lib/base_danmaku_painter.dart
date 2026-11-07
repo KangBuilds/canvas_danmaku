@@ -14,7 +14,8 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
 
   double get tick => repaint?.value ?? _tick;
 
-  static final Paint _paint = Paint();
+  static final Paint _paint = Paint()
+    ..filterQuality = FilterQuality.low;
 
   const BaseDanmakuPainter({
     required this.length,
