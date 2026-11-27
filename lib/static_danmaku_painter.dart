@@ -11,6 +11,7 @@ final class StaticDanmakuPainter extends CustomPainter {
   final int fontWeight;
   final double strokeWidth;
   final double tick;
+  final double opacity;
 
   StaticDanmakuPainter({
     required this.count,
@@ -21,6 +22,7 @@ final class StaticDanmakuPainter extends CustomPainter {
     required this.fontWeight,
     required this.strokeWidth,
     required this.tick,
+    this.opacity = 1.0,
   });
 
   @override
@@ -42,6 +44,7 @@ final class StaticDanmakuPainter extends CustomPainter {
           item,
           item.xPosition,
           trackHeight * i,
+          opacity,
         );
       }
     }
@@ -52,5 +55,6 @@ final class StaticDanmakuPainter extends CustomPainter {
       oldDelegate.count != count ||
       oldDelegate.fontSize != fontSize ||
       oldDelegate.fontWeight != fontWeight ||
-      oldDelegate.strokeWidth != strokeWidth;
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.opacity != opacity;
 }

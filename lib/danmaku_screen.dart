@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:canvas_danmaku/danmaku_controller.dart';
+import 'package:canvas_danmaku/layer_tick.dart';
 import 'package:canvas_danmaku/models/danmaku_content_item.dart';
 import 'package:canvas_danmaku/models/danmaku_item.dart';
 import 'package:canvas_danmaku/models/danmaku_option.dart';
@@ -17,11 +18,16 @@ class DanmakuScreen<T> extends StatefulWidget {
   final DanmakuOption option;
   final Size size;
 
+  /// Drawn into each danmaku: an `Opacity` around the screen would draw its
+  /// layers offscreen first, every frame.
+  final double opacity;
+
   const DanmakuScreen({
     super.key,
     required this.createdController,
     required this.option,
     required this.size,
+    this.opacity = 1.0,
   });
 
   @override
@@ -66,6 +72,11 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
   late final Ticker _ticker;
   late final ValueNotifier<double> _notifier;
   late double _lastTick = 0;
+
+  /// What the scroll and special layers repaint on: only while they have
+  /// danmaku, unlike [_notifier], which changes every frame.
+  final _scrollTick = LayerTick();
+  final _specialTick = LayerTick();
 
   /// 运行状态
   bool _running = true;
@@ -126,9 +137,14 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
 
   int _time = 0;
   void _tick(Duration elapsed) {
-    _notifier.value =
+    final tick = _notifier.value =
         elapsed.inMicroseconds / Duration.microsecondsPerMillisecond +
         _lastTick;
+    _scrollTick.update(
+      tick,
+      drawing: _scrollDanmakuItems.any((track) => track.isNotEmpty),
+    );
+    _specialTick.update(tick, drawing: _specialDanmakuItems.isNotEmpty);
     if (_time++ > 10) {
       _time = 0;
       _lazyTick(_notifier.value);
@@ -152,6 +168,8 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     _ticker.dispose();
     _clearDanmakus();
     _notifier.dispose();
+    _scrollTick.dispose();
+    _specialTick.dispose();
     _staticDanmakuItems.dispose();
     super.dispose();
   }
@@ -305,6 +323,8 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
       // );
     } else {
       _notifier.refresh();
+      _scrollTick.refresh();
+      _specialTick.refresh();
     }
   }
 
@@ -528,8 +548,9 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
                 fontWeight: _option.fontWeight,
                 strokeWidth: _option.strokeWidth,
                 running: _running,
-                tick: _notifier.value,
-                repaint: _notifier,
+                tick: _scrollTick.value,
+                repaint: _scrollTick,
+                opacity: widget.opacity,
               ),
               size: widget.size,
             ),
@@ -550,6 +571,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
                     fontWeight: _option.fontWeight,
                     strokeWidth: _option.strokeWidth,
                     tick: _notifier.value,
+                    opacity: widget.opacity,
                   ),
                   size: widget.size,
                 );
@@ -567,8 +589,9 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
                 fontWeight: _option.fontWeight,
                 strokeWidth: _option.strokeWidth,
                 running: _running,
-                tick: _notifier.value,
-                repaint: _notifier,
+                tick: _specialTick.value,
+                repaint: _specialTick,
+                opacity: widget.opacity,
               ),
               size: widget.size,
             ),

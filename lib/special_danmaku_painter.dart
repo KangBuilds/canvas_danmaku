@@ -19,7 +19,7 @@ final class SpecialDanmakuPainter extends BaseDanmakuPainter {
     required super.running,
     required super.tick,
     super.repaint,
-    super.batchThreshold,
+    super.opacity,
   });
 
   static final _paint = Paint();
@@ -37,13 +37,11 @@ final class SpecialDanmakuPainter extends BaseDanmakuPainter {
   @pragma("vm:prefer-inline")
   void _paintSpecialDanmaku(Canvas canvas, DanmakuItem dm,
       SpecialDanmakuContentItem item, Size size, double elapsed) {
-    // 透明度动画
-    final color = item.alphaTween == null
-        ? item.color
-        : item.color.withValues(
-            alpha: item.alphaTween!.transform(
-            elapsed / item.duration,
-          ));
+    // 透明度动画, then the layer's opacity
+    final alpha = item.alphaTween == null
+        ? item.color.a
+        : item.alphaTween!.transform(elapsed / item.duration);
+    final color = item.color.withValues(alpha: alpha * opacity);
 
     // 位移动画
     double dx, dy;
@@ -98,29 +96,14 @@ final class SpecialDanmakuPainter extends BaseDanmakuPainter {
     }
   }
 
+  /// Straight onto [canvas]: it records already, and recording into a
+  /// picture of our own first, then drawing that, only did it twice.
   @override
   void paint(Canvas canvas, Size size) {
-    final ui.PictureRecorder? pictureRecorder;
-    final Canvas pictureCanvas;
-    final length = danmakuItems.length;
-
-    if (length > batchThreshold) {
-      pictureRecorder = ui.PictureRecorder();
-      pictureCanvas = Canvas(pictureRecorder);
-    } else {
-      pictureRecorder = null;
-      pictureCanvas = canvas;
-    }
     for (var i in danmakuItems) {
       if (i.expired) continue;
 
-      paintDanmaku(pictureCanvas, size, i);
-    }
-
-    if (pictureRecorder != null) {
-      final ui.Picture picture = pictureRecorder.endRecording();
-      canvas.drawPicture(picture);
-      picture.dispose();
+      paintDanmaku(canvas, size, i);
     }
   }
 }

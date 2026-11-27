@@ -8,9 +8,12 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
   final int fontWeight;
   final double strokeWidth;
   final bool running;
-  final int batchThreshold;
   final double _tick;
   final ValueListenable<double>? repaint;
+
+  /// Applied to each danmaku as it is drawn: an `Opacity` over the layers
+  /// would draw them offscreen first, every frame.
+  final double opacity;
 
   double get tick => repaint?.value ?? _tick;
 
@@ -25,7 +28,7 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
     required this.running,
     required double tick,
     this.repaint,
-    this.batchThreshold = 10, // 默认值为10，可以自行调整
+    this.opacity = 1.0,
   }) : _tick = tick,
         super(repaint: repaint);
 
@@ -33,16 +36,19 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
     Canvas canvas,
     DanmakuItem item,
     double dx,
-    double dy,
-  ) {
+    double dy, [
+    double opacity = 1.0,
+  ]) {
     final img = item.image!;
+    // An image is drawn with the paint's alpha
+    final paint = _paint..color = Color.fromRGBO(0, 0, 0, opacity);
     if (img.width == item.width.ceil()) {
-      canvas.drawImage(img, Offset(dx, dy), _paint);
+      canvas.drawImage(img, Offset(dx, dy), paint);
     } else {
       final src =
           Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
       final dst = Rect.fromLTWH(dx, dy, item.width, item.height);
-      canvas.drawImageRect(img, src, dst, _paint);
+      canvas.drawImageRect(img, src, dst, paint);
     }
   }
 
@@ -52,6 +58,7 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
         oldDelegate.length != length ||
         oldDelegate.fontSize != fontSize ||
         oldDelegate.fontWeight != fontWeight ||
-        oldDelegate.strokeWidth != strokeWidth;
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.opacity != opacity;
   }
 }
